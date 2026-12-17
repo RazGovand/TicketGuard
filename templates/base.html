@@ -6,23 +6,62 @@
 
     <title>{% block title %}TicketGuard{% endblock %}</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
+
 <body>
 
     <header>
         <nav>
-            <a class="logo" href="/">TicketGuard</a>
+            <a class="logo" href="{{ url_for('home') }}">
+                TicketGuard
+            </a>
 
             <div class="nav-links">
-                <a href="/">Home</a>
+                <a href="{{ url_for('home') }}">Home</a>
+
+                <a href="{{ url_for('register') }}"
+                   class="nav-register">
+                    Register
+                </a>
             </div>
         </nav>
     </header>
 
+    {% set messages = get_flashed_messages(with_categories=true) %}
+
     <main>
+
+        {% if messages %}
+
+            <div class="notification-container">
+
+                {% for category, message in messages %}
+
+                    {% if category == "success" %}
+
+                        <div class="notification success" role="status">
+                            {{ message }}
+                        </div>
+
+                    {% else %}
+
+                        <div class="notification error" role="alert">
+                            {{ message }}
+                        </div>
+
+                    {% endif %}
+
+                {% endfor %}
+
+            </div>
+
+        {% endif %}
+
         {% block content %}
         {% endblock %}
+
     </main>
 
     <footer>

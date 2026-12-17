@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account | TicketGuard{% endblock %}
+
+{% block content %}
+
+{% set errors = namespace(username=false, password=false, confirm_password=false) %}
+
+{% for category, message in messages %}
+
+    {% if "username-error" in category %}
+        {% set errors.username = true %}
+    {% endif %}
+
+    {% if "password-error" in category %}
+        {% set errors.password = true %}
+    {% endif %}
+
+    {% if "mismatch-error" in category %}
+        {% set errors.password = true %}
+        {% set errors.confirm_password = true %}
+    {% endif %}
+
+{% endfor %}
+
+<section class="auth-section">
+
+    <div class="auth-container">
+
+        <div class="auth-icon">TG</div>
+
+        <span class="auth-badge">STUDENT PORTAL</span>
+
+        <h1>Create your account</h1>
+
+        <p class="auth-subtitle">
+            Join TicketGuard to submit support requests
+            and manage your IT tickets securely.
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('register') }}"
+              novalidate>
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="form-group">
+
+                <label for="username"
+                       class="{{ 'error-label' if errors.username else '' }}">
+                    Username
+                </label>
+
+                <input type="text"
+                       id="username"
+                       name="username"
+                       class="{{ 'input-error' if errors.username else '' }}"
+                       aria-invalid="{{ 'true' if errors.username else 'false' }}"
+                       placeholder="Enter your username"
+                       autocomplete="username"
+                       minlength="3"
+                       maxlength="20"
+                       required>
+
+                <small>
+                    Use 3–20 letters, numbers or underscores.
+                </small>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="password"
+                       class="{{ 'error-label' if errors.password else '' }}">
+                    Password
+                </label>
+
+                <input type="password"
+                       id="password"
+                       name="password"
+                       class="{{ 'input-error' if errors.password else '' }}"
+                       aria-invalid="{{ 'true' if errors.password else 'false' }}"
+                       placeholder="Create a password"
+                       autocomplete="new-password"
+                       minlength="8"
+                       maxlength="128"
+                       required>
+
+                <small>Use at least 8 characters.</small>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="confirm_password"
+                       class="{{ 'error-label' if errors.confirm_password else '' }}">
+                    Confirm Password
+                </label>
+
+                <input type="password"
+                       id="confirm_password"
+                       name="confirm_password"
+                       class="{{ 'input-error' if errors.confirm_password else '' }}"
+                       aria-invalid="{{ 'true' if errors.confirm_password else 'false' }}"
+                       placeholder="Re-enter your password"
+                       autocomplete="new-password"
+                       maxlength="128"
+                       required>
+
+            </div>
+
+            <button type="submit" class="auth-button">
+                Create Account &rarr;
+            </button>
+
+        </form>
+
+        <div class="auth-divider"></div>
+
+        <div class="security-note">
+
+            <strong>Privacy & Security</strong>
+
+            <p>
+                Your password is securely hashed before storage.
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('home') }}" class="back-link">
+            &larr; Back to homepage
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}
