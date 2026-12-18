@@ -16,10 +16,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.13"
 
@@ -35,6 +35,13 @@ jobs:
             exit 1
           fi
           echo "SECRET_KEY is configured"
+
+      - name: Demonstrate secret masking
+        env:
+          MASKING_DEMO: ticketguard-demo-only
+        run: |
+          echo "::add-mask::$MASKING_DEMO"
+          echo "Masked demonstration value: $MASKING_DEMO"
 
       - name: Run automated tests
         run: python -m pytest -v
