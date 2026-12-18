@@ -20,9 +20,23 @@
         </p>
 
         <div class="security-note">
+
             <strong>Account Security</strong>
+
             <p>You are securely logged into TicketGuard.</p>
+
         </div>
+
+        <div class="auth-divider"></div>
+
+        <form method="GET"
+              action="{{ url_for('tickets.create_ticket') }}">
+
+            <button type="submit" class="auth-button">
+                + Submit New Ticket
+            </button>
+
+        </form>
 
         <div class="auth-divider"></div>
 

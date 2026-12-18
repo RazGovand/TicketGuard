@@ -1,0 +1,90 @@
+import re
+
+from flask import (
+    Blueprint,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    session
+)
+
+from database import get_db_connection
+
+
+def create_ticket_blueprint(cipher, login_required):
+
+    tickets = Blueprint("tickets", __name__)
+
+    @tickets.route("/tickets/create", methods=["GET", "POST"])
+    @login_required
+    def create_ticket():
+
+        if request.method == "POST":
+
+            title = request.form.get("title", "").strip()
+            description = request.form.get("description", "").strip()
+
+            if not re.fullmatch(
+                r"[A-Za-z0-9 .,!?()'/_-]{5,100}",
+                title
+            ):
+                flash(
+                    "Title must contain 5-100 valid characters.",
+                    "error title-error"
+                )
+
+                return redirect(
+                    url_for("tickets.create_ticket")
+                )
+
+            if not re.fullmatch(
+                r"[A-Za-z0-9 .,!?()'/_:;@#\r\n-]{10,1000}",
+                description
+            ):
+                flash(
+                    "Description must contain 10-1000 valid characters.",
+                    "error description-error"
+                )
+
+                return redirect(
+                    url_for("tickets.create_ticket")
+                )
+
+            encrypted_description = cipher.encrypt(
+                description.encode("utf-8")
+            ).decode("utf-8")
+
+            conn = get_db_connection()
+
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO tickets
+                    (user_id, title, description, status)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (
+                        session["user_id"],
+                        title,
+                        encrypted_description,
+                        "Open"
+                    )
+                )
+
+                conn.commit()
+
+            finally:
+                conn.close()
+
+            flash(
+                "Ticket submitted successfully!",
+                "success"
+            )
+
+            return redirect(url_for("dashboard"))
+
+        return render_template("create_ticket.html")
+
+    return tickets

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Ticket | TicketGuard{% endblock %}
+
+{% block content %}
+
+{% set errors = namespace(title=false, description=false) %}
+
+{% for category, message in messages %}
+
+    {% if "title-error" in category %}
+        {% set errors.title = true %}
+    {% endif %}
+
+    {% if "description-error" in category %}
+        {% set errors.description = true %}
+    {% endif %}
+
+{% endfor %}
+
+<section class="auth-section">
+
+    <div class="auth-container">
+
+        <div class="auth-icon">TG</div>
+
+        <span class="auth-badge">IT SUPPORT</span>
+
+        <h1>Submit a ticket</h1>
+
+        <p class="auth-subtitle">
+            Describe your IT problem and submit a secure
+            support request to TicketGuard.
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('tickets.create_ticket') }}"
+              novalidate>
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="form-group">
+
+                <label for="title"
+                       class="{{ 'error-label' if errors.title else '' }}">
+                    Ticket Title
+                </label>
+
+                <input type="text"
+                       id="title"
+                       name="title"
+                       class="{{ 'input-error' if errors.title else '' }}"
+                       aria-invalid="{{ 'true' if errors.title else 'false' }}"
+                       placeholder="Example: Wi-Fi connection problem"
+                       minlength="5"
+                       maxlength="100"
+                       required>
+
+                <small>Use 5–100 valid characters.</small>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="description"
+                       class="{{ 'error-label' if errors.description else '' }}">
+                    Description
+                </label>
+
+                <textarea id="description"
+                          name="description"
+                          class="{{ 'input-error' if errors.description else '' }}"
+                          aria-invalid="{{ 'true' if errors.description else 'false' }}"
+                          placeholder="Describe your IT problem..."
+                          minlength="10"
+                          maxlength="1000"
+                          rows="6"
+                          required
+                          style="width: 100%;
+                                 box-sizing: border-box;
+                                 padding: 14px 16px;
+                                 border: {{ '2px solid #dc2626' if errors.description else '1px solid #cbd5e1' }};
+                                 border-radius: 10px;
+                                 background: {{ '#fef2f2' if errors.description else '#f8fafc' }};
+                                 font: inherit;
+                                 resize: vertical;"></textarea>
+
+                <small>Use 10–1000 valid characters.</small>
+
+            </div>
+
+            <button type="submit" class="auth-button">
+                Submit Ticket &rarr;
+            </button>
+
+        </form>
+
+        <div class="auth-divider"></div>
+
+        <div class="security-note">
+
+            <strong>Privacy &amp; Security</strong>
+
+            <p>
+                Your ticket description is encrypted before
+                being stored in our database.
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="back-link">
+            &larr; Back to dashboard
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

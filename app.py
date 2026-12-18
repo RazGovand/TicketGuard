@@ -23,6 +23,7 @@ from werkzeug.security import (
 )
 from flask_wtf.csrf import CSRFProtect
 from database import get_db_connection, init_db
+from tickets import create_ticket_blueprint
 
 
 load_dotenv()
@@ -203,6 +204,12 @@ def logout():
     flash("Logged out successfully!", "success")
 
     return redirect(url_for("login"))
+
+
+# Register ticket management routes
+app.register_blueprint(
+    create_ticket_blueprint(cipher, login_required)
+)
 
 
 if __name__ == "__main__":
