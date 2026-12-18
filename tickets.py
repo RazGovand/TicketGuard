@@ -17,6 +17,7 @@ def create_ticket_blueprint(cipher, login_required):
 
     tickets = Blueprint("tickets", __name__)
 
+    # Secure ticket creation
     @tickets.route("/tickets/create", methods=["GET", "POST"])
     @login_required
     def create_ticket():
@@ -86,5 +87,35 @@ def create_ticket_blueprint(cipher, login_required):
             return redirect(url_for("dashboard"))
 
         return render_template("create_ticket.html")
+
+    # View personal ticket history
+    @tickets.route("/tickets")
+    @login_required
+    def my_tickets():
+
+        conn = get_db_connection()
+
+        try:
+            user_tickets = conn.execute(
+                """
+                SELECT
+                    id,
+                    title,
+                    status,
+                    datetime(created_at, '+3 hours') AS created_at
+                FROM tickets
+                WHERE user_id = ?
+                ORDER BY tickets.created_at DESC, id DESC
+                """,
+                (session["user_id"],)
+            ).fetchall()
+
+        finally:
+            conn.close()
+
+        return render_template(
+            "my_tickets.html",
+            tickets=user_tickets
+        )
 
     return tickets
