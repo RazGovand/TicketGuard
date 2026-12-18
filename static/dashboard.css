@@ -1,0 +1,278 @@
+/* Student Dashboard */
+
+.student-dashboard {
+    max-width: 1150px;
+    margin: 45px auto;
+    padding: 0 25px;
+}
+
+.dashboard-welcome {
+    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    color: white;
+    padding: 40px;
+    border-radius: 18px;
+    margin-bottom: 30px;
+    box-shadow: 0 8px 25px rgba(15, 23, 42, 0.12);
+}
+
+.dashboard-welcome h1 {
+    font-size: 36px;
+    margin: 18px 0 12px;
+    color: white;
+}
+
+.dashboard-welcome p {
+    color: #cbd5e1;
+    line-height: 1.7;
+    margin-bottom: 25px;
+}
+
+.dashboard-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.dashboard-button {
+    display: inline-block;
+    padding: 14px 22px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+    transition: 0.2s ease;
+}
+
+.primary-button {
+    background: #2563eb;
+    color: white;
+}
+
+.primary-button:hover {
+    background: #1d4ed8;
+}
+
+.secondary-button {
+    background: white;
+    color: #0f172a;
+}
+
+.secondary-button:hover {
+    background: #e2e8f0;
+}
+
+
+/* Statistics */
+
+.dashboard-statistics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: white;
+    padding: 28px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(15, 23, 42, 0.06);
+    border-top: 4px solid;
+}
+
+.total-card {
+    border-color: #2563eb;
+}
+
+.open-card {
+    border-color: #16a34a;
+}
+
+.closed-card {
+    border-color: #64748b;
+}
+
+.stat-label {
+    color: #64748b;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.stat-card h2 {
+    font-size: 38px;
+    margin: 15px 0;
+    color: #0f172a;
+}
+
+.stat-card p {
+    color: #64748b;
+    font-size: 14px;
+}
+
+
+/* Recent tickets */
+
+.recent-ticket-card {
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    margin-bottom: 30px;
+    box-shadow: 0 5px 20px rgba(15, 23, 42, 0.06);
+}
+
+.recent-ticket-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.recent-ticket-heading h2 {
+    color: #0f172a;
+    margin: 0 0 8px;
+}
+
+.recent-ticket-heading p {
+    color: #64748b;
+    margin: 0;
+}
+
+.view-all-link {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.dashboard-table-wrapper {
+    overflow-x: auto;
+}
+
+.dashboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.dashboard-table th {
+    background: #f1f5f9;
+    color: #334155;
+    padding: 16px;
+}
+
+.dashboard-table td {
+    padding: 18px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+}
+
+.dashboard-table .ticket-id {
+    color: #2563eb;
+    font-weight: 600;
+}
+
+.ticket-status {
+    display: inline-block;
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.status-open {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-closed {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+
+/* Empty ticket history */
+
+.dashboard-empty {
+    text-align: center;
+    padding: 40px 20px;
+}
+
+.dashboard-empty h3 {
+    color: #0f172a;
+}
+
+.dashboard-empty p {
+    color: #64748b;
+    margin-bottom: 25px;
+}
+
+
+/* Account security */
+
+.dashboard-security {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    padding: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.dashboard-security strong {
+    color: #1e40af;
+}
+
+.dashboard-security p {
+    color: #475569;
+    line-height: 1.6;
+    margin-bottom: 0;
+}
+
+.dashboard-logout {
+    background: #0f172a;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 13px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dashboard-logout:hover {
+    background: #334155;
+}
+
+
+/* Mobile responsiveness */
+
+@media (max-width: 700px) {
+
+    .dashboard-statistics {
+        grid-template-columns: 1fr;
+    }
+
+    .student-dashboard {
+        padding: 0 15px;
+    }
+
+    .dashboard-welcome {
+        padding: 25px;
+    }
+
+    .dashboard-welcome h1 {
+        font-size: 28px;
+    }
+
+    .recent-ticket-card {
+        padding: 18px;
+    }
+
+    .dashboard-table {
+        min-width: 600px;
+    }
+
+}
