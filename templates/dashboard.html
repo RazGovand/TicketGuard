@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | TicketGuard{% endblock %}
+
+{% block content %}
+
+<section class="auth-section">
+
+    <div class="auth-container">
+
+        <div class="auth-icon">TG</div>
+
+        <span class="auth-badge">STUDENT DASHBOARD</span>
+
+        <h1>Welcome, {{ username }}!</h1>
+
+        <p class="auth-subtitle">
+            Manage your university IT support requests
+            securely from your personal dashboard.
+        </p>
+
+        <div class="security-note">
+            <strong>Account Security</strong>
+            <p>You are securely logged into TicketGuard.</p>
+        </div>
+
+        <div class="auth-divider"></div>
+
+        <form method="POST" action="{{ url_for('logout') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit" class="auth-button">
+                Log Out &rarr;
+            </button>
+
+        </form>
+
+        <a href="{{ url_for('home') }}" class="back-link">
+            &larr; Back to homepage
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

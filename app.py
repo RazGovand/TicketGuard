@@ -2,37 +2,77 @@ import os
 import re
 import sqlite3
 
-from flask import Flask, render_template, request, redirect, url_for, flash
+from datetime import timedelta
+from functools import wraps
+
+from flask import (
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    session
+)
+
 from dotenv import load_dotenv
 from cryptography.fernet import Fernet
-from werkzeug.security import generate_password_hash
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash
+)
 from flask_wtf.csrf import CSRFProtect
 from database import get_db_connection, init_db
+
 
 load_dotenv()
 
 app = Flask(__name__)
 
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = False
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=30)
 
 encryption_key = os.environ["ENCRYPTION_KEY"]
 cipher = Fernet(encryption_key.encode())
 
 csrf = CSRFProtect(app)
 
+DUMMY_PASSWORD_HASH = generate_password_hash(
+    os.urandom(32).hex()
+)
 
+
+# Login protection
+def login_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if "user_id" not in session:
+            flash("Please log in to access your account.", "error")
+            return redirect(url_for("login"))
+
+        return view(*args, **kwargs)
+
+    return wrapped_view
+
+
+# Homepage
 @app.route("/")
 def home():
     return render_template("index.html")
 
 
+# User registration
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
-        confirm_password = request.form.get("confirm_password", "")
+        confirm_password = request.form.get(
+            "confirm_password", ""
+        )
 
         if not re.fullmatch(r"[A-Za-z0-9_]{3,20}", username):
             flash(
@@ -64,6 +104,7 @@ def register():
                 "INSERT INTO users (username, password_hash) VALUES (?, ?)",
                 (username, password_hash)
             )
+
             conn.commit()
 
         except sqlite3.IntegrityError:
@@ -80,6 +121,88 @@ def register():
         return redirect(url_for("register"))
 
     return render_template("register.html")
+
+
+# Secure login
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if "user_id" in session:
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if (
+            not re.fullmatch(r"[A-Za-z0-9_]{3,20}", username)
+            or not 8 <= len(password) <= 128
+        ):
+            flash(
+                "Invalid username or password.",
+                "error login-error"
+            )
+            return redirect(url_for("login"))
+
+        conn = get_db_connection()
+
+        try:
+            user = conn.execute(
+                "SELECT id, username, password_hash FROM users WHERE username = ?",
+                (username,)
+            ).fetchone()
+
+        finally:
+            conn.close()
+
+        stored_hash = (
+            user["password_hash"]
+            if user is not None
+            else DUMMY_PASSWORD_HASH
+        )
+
+        password_valid = check_password_hash(
+            stored_hash,
+            password
+        )
+
+        if user is None or not password_valid:
+            flash(
+                "Invalid username or password.",
+                "error login-error"
+            )
+            return redirect(url_for("login"))
+
+        session.clear()
+        session.permanent = True
+        session["user_id"] = user["id"]
+        session["username"] = user["username"]
+
+        flash("Logged in successfully!", "success")
+
+        return redirect(url_for("dashboard"))
+
+    return render_template("login.html")
+
+
+# Protected dashboard
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    return render_template(
+        "dashboard.html",
+        username=session["username"]
+    )
+
+
+# Secure logout
+@app.route("/logout", methods=["POST"])
+@login_required
+def logout():
+    session.clear()
+
+    flash("Logged out successfully!", "success")
+
+    return redirect(url_for("login"))
 
 
 if __name__ == "__main__":
