@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Login | TicketGuard{% endblock %}
+
+{% block content %}
+
+{% set errors = namespace(login=false) %}
+
+{% for category, message in messages %}
+    {% if "login-error" in category %}
+        {% set errors.login = true %}
+    {% endif %}
+{% endfor %}
+
+<section class="auth-section">
+
+    <div class="auth-container">
+
+        <div class="auth-icon">TG</div>
+
+        <span class="auth-badge">STUDENT PORTAL</span>
+
+        <h1>Welcome back</h1>
+
+        <p class="auth-subtitle">
+            Sign in to TicketGuard to manage your IT support
+            requests securely.
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('login') }}"
+              novalidate>
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="form-group">
+
+                <label for="username"
+                       class="{{ 'error-label' if errors.login else '' }}">
+                    Username
+                </label>
+
+                <input type="text"
+                       id="username"
+                       name="username"
+                       class="{{ 'input-error' if errors.login else '' }}"
+                       aria-invalid="{{ 'true' if errors.login else 'false' }}"
+                       placeholder="Enter your username"
+                       autocomplete="username"
+                       minlength="3"
+                       maxlength="20"
+                       required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="password"
+                       class="{{ 'error-label' if errors.login else '' }}">
+                    Password
+                </label>
+
+                <input type="password"
+                       id="password"
+                       name="password"
+                       class="{{ 'input-error' if errors.login else '' }}"
+                       aria-invalid="{{ 'true' if errors.login else 'false' }}"
+                       placeholder="Enter your password"
+                       autocomplete="current-password"
+                       maxlength="128"
+                       required>
+
+            </div>
+
+            <button type="submit" class="auth-button">
+                Sign In &rarr;
+            </button>
+
+        </form>
+
+        <div class="auth-divider"></div>
+
+        <div class="security-note">
+
+            <strong>Privacy &amp; Security</strong>
+
+            <p>
+                Your account is protected by secure password
+                verification and session management.
+            </p>
+
+        </div>
+
+        <p style="text-align: center; margin-top: 24px;">
+            Don't have an account?
+            <a href="{{ url_for('register') }}"
+               style="color: #2563eb; font-weight: 600;">
+                Register
+            </a>
+        </p>
+
+        <a href="{{ url_for('home') }}" class="back-link">
+            &larr; Back to homepage
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}
