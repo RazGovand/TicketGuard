@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}{{ error_code }} - {{ error_title }} | TicketGuard{% endblock %}
+
+{% block content %}
+
+<section class="auth-section">
+
+    <div class="auth-container"
+         style="max-width: 550px; text-align: center;">
+
+        <div class="auth-icon">TG</div>
+
+        <span class="auth-badge">
+            TICKETGUARD SECURITY
+        </span>
+
+        <div style="font-size: 90px;
+                    font-weight: 800;
+                    color: #2563eb;
+                    line-height: 1.2;
+                    margin: 25px 0 10px;">
+
+            {{ error_code }}
+
+        </div>
+
+        <h1 style="color: #0f172a;
+                   font-size: 30px;
+                   margin-bottom: 15px;">
+
+            {{ error_title }}
+
+        </h1>
+
+        <p style="color: #64748b;
+                  font-size: 15px;
+                  line-height: 1.8;
+                  margin-bottom: 30px;">
+
+            {{ error_message }}
+
+        </p>
+
+        {% if session.get("user_id") %}
+
+        <a href="{{ url_for('dashboard') }}"
+           class="auth-button"
+           style="display: block;
+                  box-sizing: border-box;
+                  text-decoration: none;">
+
+            Return to Dashboard &rarr;
+
+        </a>
+
+        {% else %}
+
+        <a href="{{ url_for('home') }}"
+           class="auth-button"
+           style="display: block;
+                  box-sizing: border-box;
+                  text-decoration: none;">
+
+            Return to Homepage &rarr;
+
+        </a>
+
+        {% endif %}
+
+        <div class="auth-divider"></div>
+
+        <div class="security-note"
+             style="text-align: left;">
+
+            <strong>Privacy &amp; Security</strong>
+
+            <p>
+                TicketGuard protects your account and
+                personal support requests. Technical
+                error details are not displayed for
+                security reasons.
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('home') }}"
+           class="back-link">
+
+            &larr; Back to homepage
+
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}
