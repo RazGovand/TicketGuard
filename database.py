@@ -1,17 +1,25 @@
+import os
 import sqlite3
 from pathlib import Path
 
-DATABASE = Path(__file__).resolve().parent / "ticketguard.db"
+DATABASE = Path(
+    os.environ.get(
+        "DATABASE_PATH",
+        str(Path(__file__).resolve().parent / "ticketguard.db")
+    )
+)
 
 
 def get_db_connection():
-    conn = sqlite3.connect(DATABASE)
+    conn = sqlite3.connect(DATABASE, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
 def init_db():
+    DATABASE.parent.mkdir(parents=True, exist_ok=True)
+
     conn = get_db_connection()
 
     conn.executescript("""
