@@ -4,43 +4,216 @@
 
 {% block content %}
 
-<section class="auth-section">
+<section class="student-dashboard">
 
-    <div class="auth-container">
+    <div class="dashboard-welcome">
 
-        <div class="auth-icon">TG</div>
-
-        <span class="auth-badge">STUDENT DASHBOARD</span>
+        <span class="auth-badge">
+            STUDENT DASHBOARD
+        </span>
 
         <h1>Welcome, {{ username }}!</h1>
 
-        <p class="auth-subtitle">
+        <p>
             Manage your university IT support requests
-            securely from your personal dashboard.
+            from your personal dashboard.
         </p>
 
-        <div class="security-note">
-            <strong>Account Security</strong>
-            <p>You are securely logged into TicketGuard.</p>
+        <div class="dashboard-actions">
+
+            <a href="{{ url_for('tickets.create_ticket') }}"
+               class="dashboard-button primary-button">
+
+                + Submit New Ticket
+
+            </a>
+
+            <a href="{{ url_for('tickets.my_tickets') }}"
+               class="dashboard-button secondary-button">
+
+                My Tickets &rarr;
+
+            </a>
+
         </div>
 
-        <div class="auth-divider"></div>
+    </div>
 
-        <form method="POST" action="{{ url_for('logout') }}">
+
+    <div class="dashboard-statistics">
+
+        <div class="stat-card total-card">
+
+            <span class="stat-label">Total Tickets</span>
+
+            <h2>{{ total_tickets }}</h2>
+
+            <p>All submitted requests</p>
+
+        </div>
+
+
+        <div class="stat-card open-card">
+
+            <span class="stat-label">Open Tickets</span>
+
+            <h2>{{ open_tickets }}</h2>
+
+            <p>Awaiting resolution</p>
+
+        </div>
+
+
+        <div class="stat-card closed-card">
+
+            <span class="stat-label">Closed Tickets</span>
+
+            <h2>{{ closed_tickets }}</h2>
+
+            <p>Resolved requests</p>
+
+        </div>
+
+    </div>
+
+
+    <div class="recent-ticket-card">
+
+        <div class="recent-ticket-heading">
+
+            <div>
+
+                <h2>Recent Tickets</h2>
+
+                <p>Your latest IT support requests.</p>
+
+            </div>
+
+            <a href="{{ url_for('tickets.my_tickets') }}"
+               class="view-all-link">
+
+                View all tickets &rarr;
+
+            </a>
+
+        </div>
+
+
+        {% if recent_tickets %}
+
+        <div class="dashboard-table-wrapper">
+
+            <table class="dashboard-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Ticket ID</th>
+
+                        <th>Title</th>
+
+                        <th>Date Submitted (UTC+3)</th>
+
+                        <th>Status</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for ticket in recent_tickets %}
+
+                    <tr>
+
+                        <td class="ticket-id">
+                            #{{ ticket.id }}
+                        </td>
+
+                        <td>{{ ticket.title }}</td>
+
+                        <td>{{ ticket.created_at }}</td>
+
+                        <td>
+
+                            <span class="ticket-status
+                                {{ 'status-open'
+                                if ticket.status == 'Open'
+                                else 'status-closed' }}">
+
+                                {{ ticket.status }}
+
+                            </span>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="dashboard-empty">
+
+            <div class="auth-icon">TG</div>
+
+            <h3>No tickets yet</h3>
+
+            <p>
+                Submit your first IT support request
+                to get started.
+            </p>
+
+            <a href="{{ url_for('tickets.create_ticket') }}"
+               class="dashboard-button primary-button">
+
+                Create Your First Ticket
+
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <div class="dashboard-security">
+
+        <div>
+
+            <strong>Privacy &amp; Security</strong>
+
+            <p>
+                Your ticket descriptions are encrypted,
+                and your support requests are private
+                to your account.
+            </p>
+
+        </div>
+
+        <form method="POST"
+              action="{{ url_for('logout') }}">
 
             <input type="hidden"
                    name="csrf_token"
                    value="{{ csrf_token() }}">
 
-            <button type="submit" class="auth-button">
+            <button type="submit"
+                    class="dashboard-logout">
+
                 Log Out &rarr;
+
             </button>
 
         </form>
-
-        <a href="{{ url_for('home') }}" class="back-link">
-            &larr; Back to homepage
-        </a>
 
     </div>
 

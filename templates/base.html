@@ -2,7 +2,6 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
 
     <meta name="viewport"
@@ -13,108 +12,106 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
 
+    {% if request.endpoint == 'dashboard' %}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='dashboard.css') }}">
+    {% endif %}
+
 </head>
 
 <body>
 
-    <header>
+<header>
+    <nav>
 
-        <nav>
+        <a class="logo" href="{{ url_for('home') }}">
+            TicketGuard
+        </a>
 
-            <a class="logo" href="{{ url_for('home') }}">
-                TicketGuard
+        <div class="nav-links">
+
+            <a href="{{ url_for('home') }}">Home</a>
+
+            {% if session.get("user_id") %}
+
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+
+            <a href="{{ url_for('tickets.my_tickets') }}">
+                My Tickets
             </a>
 
-            <div class="nav-links">
+            <form method="POST"
+                  action="{{ url_for('logout') }}"
+                  style="margin: 0;">
 
-                <a href="{{ url_for('home') }}">Home</a>
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
 
-                {% if session.get("user_id") %}
+                <button type="submit"
+                        style="background: none;
+                               border: none;
+                               color: white;
+                               font: inherit;
+                               cursor: pointer;">
+                    Logout
+                </button>
 
-                    <a href="{{ url_for('dashboard') }}">
-                        Dashboard
-                    </a>
+            </form>
 
-                    <form method="POST"
-                          action="{{ url_for('logout') }}"
-                          style="margin: 0;">
+            {% else %}
 
-                        <input type="hidden"
-                               name="csrf_token"
-                               value="{{ csrf_token() }}">
+            <a href="{{ url_for('login') }}">Login</a>
 
-                        <button type="submit"
-                                style="background: none;
-                                       border: none;
-                                       color: white;
-                                       font: inherit;
-                                       cursor: pointer;">
-                            Logout
-                        </button>
+            <a href="{{ url_for('register') }}"
+               class="nav-register">
+                Register
+            </a>
 
-                    </form>
+            {% endif %}
 
-                {% else %}
+        </div>
 
-                    <a href="{{ url_for('login') }}">
-                        Login
-                    </a>
+    </nav>
+</header>
 
-                    <a href="{{ url_for('register') }}"
-                       class="nav-register">
-                        Register
-                    </a>
+{% set messages = get_flashed_messages(with_categories=true) %}
 
-                {% endif %}
+<main>
 
+    {% if messages %}
+
+    <div class="notification-container">
+
+        {% for category, message in messages %}
+
+            {% if category == "success" %}
+
+            <div class="notification success" role="status">
+                {{ message }}
             </div>
 
-        </nav>
+            {% else %}
 
-    </header>
-
-    {% set messages = get_flashed_messages(with_categories=true) %}
-
-    <main>
-
-        {% if messages %}
-
-            <div class="notification-container">
-
-                {% for category, message in messages %}
-
-                    {% if category == "success" %}
-
-                        <div class="notification success"
-                             role="status">
-                            {{ message }}
-                        </div>
-
-                    {% else %}
-
-                        <div class="notification error"
-                             role="alert">
-                            {{ message }}
-                        </div>
-
-                    {% endif %}
-
-                {% endfor %}
-
+            <div class="notification error" role="alert">
+                {{ message }}
             </div>
 
-        {% endif %}
+            {% endif %}
 
-        {% block content %}{% endblock %}
+        {% endfor %}
 
-    </main>
+    </div>
 
-    <footer>
+    {% endif %}
 
-        <p>TicketGuard | University IT Support System</p>
+    {% block content %}{% endblock %}
 
-    </footer>
+</main>
+
+<footer>
+    <p>TicketGuard | University IT Support System</p>
+</footer>
 
 </body>
-
 </html>
