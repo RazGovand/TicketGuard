@@ -1,6 +1,7 @@
 import os
 import re
 import sqlite3
+import logging
 
 from datetime import timedelta
 from functools import wraps
@@ -23,7 +24,9 @@ from werkzeug.security import (
     check_password_hash
 )
 
+from werkzeug.exceptions import HTTPException
 from flask_wtf.csrf import CSRFProtect
+
 from database import get_db_connection, init_db
 from tickets import create_ticket_blueprint
 
@@ -32,24 +35,72 @@ load_dotenv()
 
 app = Flask(__name__)
 
+
+# Secure application configuration
+
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+
+app.config["DEBUG"] = False
+
 app.config["SESSION_COOKIE_HTTPONLY"] = True
+
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
 app.config["SESSION_COOKIE_SECURE"] = False
+
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=30)
+
+
+# Encryption configuration
 
 encryption_key = os.environ["ENCRYPTION_KEY"]
 
 cipher = Fernet(encryption_key.encode())
 
+
+# CSRF protection
+
 csrf = CSRFProtect(app)
+
+
+# Dummy password hash to reduce timing differences
 
 DUMMY_PASSWORD_HASH = generate_password_hash(
     os.urandom(32).hex()
 )
 
 
-# Login protection
+# Safe security logging
+
+security_logger = logging.getLogger("ticketguard.security")
+
+security_logger.setLevel(logging.INFO)
+
+security_logger.propagate = False
+
+if not security_logger.handlers:
+
+    handler = logging.StreamHandler()
+
+    handler.setFormatter(
+        logging.Formatter(
+            "%(asctime)s | %(levelname)s | %(message)s"
+        )
+    )
+
+    security_logger.addHandler(handler)
+
+
+# Disable default request logging to avoid recording
+# raw URLs and query parameters.
+
+logging.getLogger("werkzeug").setLevel(logging.ERROR)
+
+logging.getLogger("flask_wtf.csrf").setLevel(logging.WARNING)
+
+
+# Authentication decorator
+
 def login_required(view):
 
     @wraps(view)
@@ -70,6 +121,7 @@ def login_required(view):
 
 
 # Homepage
+
 @app.route("/")
 def home():
 
@@ -77,6 +129,7 @@ def home():
 
 
 # Secure registration
+
 @app.route("/register", methods=["GET", "POST"])
 def register():
 
@@ -86,14 +139,17 @@ def register():
             "username", ""
         ).strip()
 
-        password = request.form.get("password", "")
+        password = request.form.get(
+            "password", ""
+        )
 
         confirm_password = request.form.get(
             "confirm_password", ""
         )
 
         if not re.fullmatch(
-            r"[A-Za-z0-9_]{3,20}", username
+            r"[A-Za-z0-9_]{3,20}",
+            username
         ):
 
             flash(
@@ -162,6 +218,7 @@ def register():
 
 
 # Secure login
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
 
@@ -175,14 +232,21 @@ def login():
             "username", ""
         ).strip()
 
-        password = request.form.get("password", "")
+        password = request.form.get(
+            "password", ""
+        )
 
         if (
             not re.fullmatch(
-                r"[A-Za-z0-9_]{3,20}", username
+                r"[A-Za-z0-9_]{3,20}",
+                username
             )
             or not 8 <= len(password) <= 128
         ):
+
+            security_logger.warning(
+                "Authentication rejected: invalid input"
+            )
 
             flash(
                 "Invalid username or password.",
@@ -215,10 +279,15 @@ def login():
         )
 
         password_valid = check_password_hash(
-            stored_hash, password
+            stored_hash,
+            password
         )
 
         if user is None or not password_valid:
+
+            security_logger.warning(
+                "Authentication failed"
+            )
 
             flash(
                 "Invalid username or password.",
@@ -232,7 +301,12 @@ def login():
         session.permanent = True
 
         session["user_id"] = user["id"]
+
         session["username"] = user["username"]
+
+        security_logger.info(
+            "Authentication successful"
+        )
 
         flash(
             "Logged in successfully!",
@@ -244,7 +318,8 @@ def login():
     return render_template("login.html")
 
 
-# Personal student dashboard
+# Student dashboard
+
 @app.route("/dashboard")
 @login_required
 def dashboard():
@@ -259,13 +334,19 @@ def dashboard():
             """
             SELECT
                 COUNT(*) AS total,
+
                 COUNT(
-                    CASE WHEN status = 'Open' THEN 1 END
+                    CASE WHEN status = 'Open'
+                    THEN 1 END
                 ) AS open_tickets,
+
                 COUNT(
-                    CASE WHEN status = 'Closed' THEN 1 END
+                    CASE WHEN status = 'Closed'
+                    THEN 1 END
                 ) AS closed_tickets
+
             FROM tickets
+
             WHERE user_id = ?
             """,
             (user_id,)
@@ -278,11 +359,16 @@ def dashboard():
                 title,
                 status,
                 datetime(
-                    created_at, '+3 hours'
+                    created_at,
+                    '+3 hours'
                 ) AS created_at
+
             FROM tickets
+
             WHERE user_id = ?
+
             ORDER BY tickets.created_at DESC, id DESC
+
             LIMIT 5
             """,
             (user_id,)
@@ -303,11 +389,16 @@ def dashboard():
 
 
 # Secure logout
+
 @app.route("/logout", methods=["POST"])
 @login_required
 def logout():
 
     session.clear()
+
+    security_logger.info(
+        "User logged out"
+    )
 
     flash(
         "Logged out successfully!",
@@ -317,11 +408,114 @@ def logout():
     return redirect(url_for("login"))
 
 
-# Register ticket management routes
+# Ticket management routes
+
 app.register_blueprint(
-    create_ticket_blueprint(cipher, login_required)
+    create_ticket_blueprint(
+        cipher,
+        login_required
+    )
 )
 
+
+# Reusable secure error messages
+
+ERROR_MESSAGES = {
+
+    400: (
+        "Bad Request",
+        "Your request could not be processed. "
+        "Please return to the website and try again."
+    ),
+
+    403: (
+        "Access Forbidden",
+        "You do not have permission to access "
+        "this resource."
+    ),
+
+    404: (
+        "Page Not Found",
+        "The requested page could not be found "
+        "or is unavailable."
+    ),
+
+    405: (
+        "Method Not Allowed",
+        "This action is not supported for "
+        "the requested page."
+    ),
+
+    500: (
+        "Internal Server Error",
+        "Something went wrong. Please try "
+        "again later."
+    )
+
+}
+
+
+# Secure HTTP error handler
+
+@app.errorhandler(HTTPException)
+def handle_http_error(error):
+
+    error_code = error.code or 500
+
+    error_title, error_message = ERROR_MESSAGES.get(
+        error_code,
+        (
+            "Request Error",
+            "Your request could not be completed."
+        )
+    )
+
+    security_logger.warning(
+        "HTTP request rejected | status=%s",
+        error_code
+    )
+
+    response = error.get_response()
+
+    response.set_data(
+        render_template(
+            "error.html",
+            error_code=error_code,
+            error_title=error_title,
+            error_message=error_message
+        )
+    )
+
+    response.content_type = "text/html; charset=utf-8"
+
+    return response
+
+
+# Unexpected internal error handler
+
+@app.errorhandler(Exception)
+def handle_unexpected_error(error):
+
+    if isinstance(error, HTTPException):
+
+        return handle_http_error(error)
+
+    security_logger.error(
+        "Unexpected application error | status=500"
+    )
+
+    return render_template(
+        "error.html",
+        error_code=500,
+        error_title="Internal Server Error",
+        error_message=(
+            "Something went wrong. "
+            "Please try again later."
+        )
+    ), 500
+
+
+# Application startup
 
 if __name__ == "__main__":
 
