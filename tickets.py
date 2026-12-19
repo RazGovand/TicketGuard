@@ -7,7 +7,8 @@ from flask import (
     redirect,
     url_for,
     flash,
-    session
+    session,
+    abort
 )
 
 from database import get_db_connection
@@ -31,6 +32,7 @@ def create_ticket_blueprint(cipher, login_required):
                 r"[A-Za-z0-9 .,!?()'/_-]{5,100}",
                 title
             ):
+
                 flash(
                     "Title must contain 5-100 valid characters.",
                     "error title-error"
@@ -44,6 +46,7 @@ def create_ticket_blueprint(cipher, login_required):
                 r"[A-Za-z0-9 .,!?()'/_:;@#\r\n-]{10,1000}",
                 description
             ):
+
                 flash(
                     "Description must contain 10-1000 valid characters.",
                     "error description-error"
@@ -60,6 +63,7 @@ def create_ticket_blueprint(cipher, login_required):
             conn = get_db_connection()
 
             try:
+
                 conn.execute(
                     """
                     INSERT INTO tickets
@@ -77,6 +81,7 @@ def create_ticket_blueprint(cipher, login_required):
                 conn.commit()
 
             finally:
+
                 conn.close()
 
             flash(
@@ -88,7 +93,8 @@ def create_ticket_blueprint(cipher, login_required):
 
         return render_template("create_ticket.html")
 
-    # View personal ticket history
+
+    # Personal ticket history
     @tickets.route("/tickets")
     @login_required
     def my_tickets():
@@ -96,6 +102,7 @@ def create_ticket_blueprint(cipher, login_required):
         conn = get_db_connection()
 
         try:
+
             user_tickets = conn.execute(
                 """
                 SELECT
@@ -111,11 +118,58 @@ def create_ticket_blueprint(cipher, login_required):
             ).fetchall()
 
         finally:
+
             conn.close()
 
         return render_template(
             "my_tickets.html",
             tickets=user_tickets
         )
+
+
+    # Secure individual ticket details
+    @tickets.route("/tickets/<int:ticket_id>")
+    @login_required
+    def view_ticket(ticket_id):
+
+        conn = get_db_connection()
+
+        try:
+
+            ticket = conn.execute(
+                """
+                SELECT
+                    id,
+                    title,
+                    description,
+                    status,
+                    datetime(created_at, '+3 hours') AS created_at
+                FROM tickets
+                WHERE id = ? AND user_id = ?
+                """,
+                (
+                    ticket_id,
+                    session["user_id"]
+                )
+            ).fetchone()
+
+        finally:
+
+            conn.close()
+
+        if ticket is None:
+
+            abort(404)
+
+        decrypted_description = cipher.decrypt(
+            ticket["description"].encode("utf-8")
+        ).decode("utf-8")
+
+        return render_template(
+            "view_ticket.html",
+            ticket=ticket,
+            description=decrypted_description
+        )
+
 
     return tickets
