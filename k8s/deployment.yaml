@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ticketguard
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ticketguard
+  template:
+    metadata:
+      labels:
+        app: ticketguard
+    spec:
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: ticketguard
+          image: myapp:v1
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - secretRef:
+                name: ticketguard-secrets
+          env:
+            - name: DATABASE_PATH
+              value: /app/data/ticketguard.db
+          volumeMounts:
+            - name: ticketguard-data
+              mountPath: /app/data
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+      volumes:
+        - name: ticketguard-data
+          persistentVolumeClaim:
+            claimName: ticketguard-storage
+            
