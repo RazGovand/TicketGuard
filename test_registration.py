@@ -26,14 +26,28 @@ def client(tmp_path, monkeypatch):
         tmp_path / "test_ticketguard.db"
     )
 
-    from app import app
+    from app import app, limiter
 
     monkeypatch.setitem(app.config, "TESTING", True)
 
+    monkeypatch.setitem(
+        app.config,
+        "LOGIN_RATE_LIMIT_ENABLED",
+        True
+    )
+
     database.init_db()
 
-    with app.test_client() as test_client:
-        yield test_client
+    # Reset rate limiting before each test.
+    limiter.reset()
+
+    try:
+        with app.test_client() as test_client:
+            yield test_client
+
+    finally:
+        # Prevent login attempts from affecting other tests.
+        limiter.reset()
 
 
 def register(client, username, password, confirm_password):
