@@ -27,6 +27,9 @@ from werkzeug.security import (
 from werkzeug.exceptions import HTTPException
 from flask_wtf.csrf import CSRFProtect
 
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+
 from database import get_db_connection, init_db
 from tickets import create_ticket_blueprint
 
@@ -63,6 +66,18 @@ cipher = Fernet(encryption_key.encode())
 # CSRF protection
 
 csrf = CSRFProtect(app)
+
+
+# Login rate limiting
+
+app.config["LOGIN_RATE_LIMIT_ENABLED"] = True
+
+limiter = Limiter(
+    key_func=get_remote_address,
+    app=app,
+    default_limits=[],
+    storage_uri="memory://"
+)
 
 
 # Dummy password hash to reduce timing differences
@@ -219,9 +234,14 @@ def register():
     return render_template("register.html")
 
 
-# Secure login
+# Secure login with rate limiting
 
 @app.route("/login", methods=["GET", "POST"])
+@limiter.limit(
+    "5 per minute",
+    methods=["POST"],
+    exempt_when=lambda: not app.config["LOGIN_RATE_LIMIT_ENABLED"]
+)
 def login():
 
     if "user_id" in session:
@@ -446,6 +466,12 @@ ERROR_MESSAGES = {
         "Method Not Allowed",
         "This action is not supported for "
         "the requested page."
+    ),
+
+    429: (
+        "Too Many Requests",
+        "Too many login attempts. Please wait "
+        "a minute before trying again."
     ),
 
     500: (
