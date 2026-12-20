@@ -50,6 +50,8 @@ app.config["SESSION_COOKIE_SECURE"] = False
 
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=30)
 
+app.config["SECURITY_HEADERS_ENABLED"] = True
+
 
 # Encryption configuration
 
@@ -513,6 +515,32 @@ def handle_unexpected_error(error):
             "Please try again later."
         )
     ), 500
+
+
+# Security response headers
+
+@app.after_request
+def add_security_headers(response):
+
+    if app.config["SECURITY_HEADERS_ENABLED"]:
+
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; "
+            "font-src 'self'; "
+            "object-src 'none'; "
+            "frame-ancestors 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'"
+        )
+
+        response.headers["X-Frame-Options"] = "DENY"
+
+        response.headers["X-Content-Type-Options"] = "nosniff"
+
+    return response
 
 
 # Application startup
